@@ -22,13 +22,22 @@
 
   var page = document.getElementById('page');
   var state = { q: '', status: 'all', method: 'all', site: 'all',
-                period: 'all', from: '', to: '' };
+                period: 'all', from: '', to: '', hours: 3 };
 
   /* The period buttons. Edges are worked out in this browser's clock, so
      "today" is the operator's day; the week starts on Monday. Custom takes
-     two calendar dates and includes both of them. */
-  var PERIODS = [['all', 'All time'], ['day', 'Today'], ['week', 'This week'],
-                 ['month', 'This month'], ['custom', 'Custom']];
+     two calendar dates and includes both of them. The "last N hours"
+     choices are rolling windows that end now, worked out on every load. */
+  var PERIODS = [['all', 'All time'], ['h1', 'Last hour'], ['h3', 'Last 3 hours'],
+                 ['h6', 'Last 6 hours'], ['h12', 'Last 12 hours'], ['h24', 'Last 24 hours'],
+                 ['hours', 'Last … hours'], ['day', 'Today'], ['week', 'This week'],
+                 ['month', 'This month'], ['custom', 'Custom dates']];
+  function windowHours() {
+    var m = /^h(\d+)$/.exec(state.period);
+    if (m) return Number(m[1]);
+    if (state.period === 'hours') return state.hours;
+    return 0;
+  }
   function ymd(d) {
     function p(n) { return (n < 10 ? '0' : '') + n; }
     return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
@@ -36,6 +45,8 @@
   function range() {
     var now = new Date();
     var start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    var hrs = windowHours();
+    if (hrs) return { from: new Date(now.getTime() - hrs * 3600000) };
     if (state.period === 'day') return { from: start };
     if (state.period === 'week') {
       start.setDate(start.getDate() - ((start.getDay() + 6) % 7));
@@ -52,6 +63,8 @@
   }
   function periodLabel() {
     if (state.period === 'all') return 'all time';
+    var hrs = windowHours();
+    if (hrs) return hrs === 1 ? 'last hour' : 'last ' + hrs + ' hours';
     if (state.period === 'day') return 'today';
     if (state.period === 'week') return 'this week';
     if (state.period === 'month') return 'this month';
@@ -133,6 +146,11 @@
         '<input id="q" type="search" placeholder="Reference, name or email" value="' +
         A.esc(state.q) + '" aria-label="Search deposits"></label>' +
       dropdown('periodSel', 'Period', PERIODS, state.period) +
+      (state.period === 'hours'
+        ? '<label class="field"><input id="dHours" type="number" min="1" max="720" step="1" value="' +
+            A.esc(String(state.hours)) + '" style="width:5.5em" aria-label="Hours back"></label>' +
+          '<span class="muted">hours</span>'
+        : '') +
       (state.period === 'custom'
         ? '<label class="field"><input id="dFrom" type="date" value="' + A.esc(state.from) +
             '" max="' + ymd(new Date()) + '" aria-label="From"></label>' +
@@ -194,6 +212,14 @@
         var d = new Date(); state.to = ymd(d);
         d.setDate(d.getDate() - 6); state.from = ymd(d);
       }
+    });
+    var hoursBox = document.getElementById('dHours');
+    if (hoursBox) hoursBox.addEventListener('change', function () {
+      var n = Math.round(Number(this.value));
+      if (!isFinite(n) || n < 1) n = 1;
+      if (n > 720) n = 720;
+      state.hours = n;
+      load();
     });
     onPick('methodSel', function (v) { state.method = v; });
     onPick('siteSel', function (v) { state.site = v; });
