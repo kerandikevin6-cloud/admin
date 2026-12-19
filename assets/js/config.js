@@ -14,6 +14,6 @@ window.NexasAdminConfig = {
   /* Supabase project. The publishable key is safe in a browser, it is
      bound by row level security and cannot read another user's rows.
      The service-role key must never appear in a file like this. */
-  supabaseUrl: 'https://avzuiwqkqyhsjanjwtrx.supabase.co',
-  supabaseKey: 'sb_publishable_aGZeOzRTqbvY2P6NgEVliQ_d_rh_pvn'
+  supabaseUrl: 'https://ggzkimqzdvpppxqfcfto.supabase.co',
+  supabaseKey: 'sb_publishable_oMiTsSCY_MKSaAsJVMrPcA_LGZx8iJn'
 };
